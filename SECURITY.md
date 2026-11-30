@@ -22,6 +22,13 @@ Include, when you can:
 The fix ships as a new version of the integration, and the advisory is published
 once users can update.
 
+## Secrets
+
+The integration handles API keys of HR services (Lucca, PayFit, Factorial).
+They are stored in the Gladys configuration, sent only to the chosen service
+(for Lucca, only to an `ilucca.net` / `ilucca.ch` address) and never written to
+the logs. A way to leak one is a vulnerability: please report it as above.
+
 ## Scope
 
 In scope: the code of this repository and the Docker image it publishes.

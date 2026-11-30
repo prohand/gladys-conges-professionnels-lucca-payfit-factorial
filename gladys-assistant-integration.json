@@ -3,177 +3,972 @@
   "type": "device",
   "name": "Congés professionnels",
   "description": {
-    "en": "Les jours de congé dans le calendrier : chauffage et réveil adaptés",
-    "fr": "Intégration Congés professionnels (Lucca, PayFit, Factorial) pour Gladys Assistant.",
-    "de": "Congés professionnels (Lucca, PayFit, Factorial)-Integration für Gladys Assistant.",
-    "es": "Integración de Congés professionnels (Lucca, PayFit, Factorial) para Gladys Assistant."
+    "en": "Lucca, PayFit or Factorial leave in Gladys: heating and alarm follow your days off",
+    "fr": "Vos congés Lucca, PayFit ou Factorial dans Gladys : chauffage et réveil s'adaptent",
+    "de": "Urlaub aus Lucca, PayFit oder Factorial in Gladys: Heizung und Wecker passen sich an",
+    "es": "Vacaciones de Lucca, PayFit o Factorial en Gladys: calefacción y alarma se adaptan"
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/prohand/gladys-conges-professionnels-lucca-payfit-factorial:1.0.0",
   "gladys_version": ">=5.1.0",
   "cover_image": "https://raw.githubusercontent.com/prohand/gladys-conges-professionnels-lucca-payfit-factorial/main/cover.png",
   "categories": ["services", "climate"],
-  "transports": ["local", "cloud"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Getting started",
+        "fr": "Pour commencer",
+        "de": "Erste Schritte",
+        "es": "Primeros pasos"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Pick the HR service of your company, then list the employees to follow (one Gladys device each). Each service needs an API key created by its administrator. No HR tool? Choose the manual list: your days off typed below, nothing leaves the house.",
+        "fr": "Choisissez le logiciel RH de votre entreprise, puis listez les salariés à suivre (un appareil Gladys chacun). Chaque service demande une clé d'API créée par son administrateur. Pas de logiciel RH ? Choisissez la liste manuelle : vos congés saisis plus bas, rien ne sort de la maison.",
+        "de": "Wählen Sie die HR-Software Ihres Unternehmens und listen Sie die zu verfolgenden Mitarbeiter auf (je ein Gladys-Gerät). Jeder Dienst benötigt einen API-Schlüssel, den sein Administrator erstellt. Keine HR-Software? Wählen Sie die manuelle Liste: Ihre freien Tage unten eingetragen, nichts verlässt das Haus.",
+        "es": "Elija el software de RR. HH. de su empresa y luego indique los empleados a seguir (un dispositivo Gladys cada uno). Cada servicio necesita una clave de API creada por su administrador. ¿Sin software de RR. HH.? Elija la lista manual: sus días libres escritos abajo, nada sale de casa."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://developers.lucca.fr",
+          "label": {
+            "en": "Lucca API",
+            "fr": "API Lucca",
+            "de": "Lucca-API",
+            "es": "API de Lucca"
+          }
+        },
+        {
+          "url": "https://developers.payfit.io",
+          "label": {
+            "en": "PayFit API",
+            "fr": "API PayFit",
+            "de": "PayFit-API",
+            "es": "API de PayFit"
+          }
+        },
+        {
+          "url": "https://apidoc.factorialhr.com",
+          "label": {
+            "en": "Factorial API",
+            "fr": "API Factorial",
+            "de": "Factorial-API",
+            "es": "API de Factorial"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
+      "key": "provider",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
+      "label": {
+        "en": "HR service",
+        "fr": "Logiciel RH",
+        "de": "HR-Software",
+        "es": "Software de RR. HH."
+      },
+      "required": true,
+      "default": "lucca",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "lucca",
+          "label": {
+            "en": "Lucca",
+            "fr": "Lucca",
+            "de": "Lucca",
+            "es": "Lucca"
+          }
+        },
+        {
+          "value": "payfit",
+          "label": {
+            "en": "PayFit",
+            "fr": "PayFit",
+            "de": "PayFit",
+            "es": "PayFit"
+          }
+        },
+        {
+          "value": "factorial",
+          "label": {
+            "en": "Factorial",
+            "fr": "Factorial",
+            "de": "Factorial",
+            "es": "Factorial"
+          }
+        },
+        {
+          "value": "manual",
+          "label": {
+            "en": "Manual list (local)",
+            "fr": "Liste manuelle (locale)",
+            "de": "Manuelle Liste (lokal)",
+            "es": "Lista manual (local)"
+          }
+        }
       ]
+    },
+    {
+      "key": "employee_ids",
+      "type": "string",
+      "label": {
+        "en": "Employee ids",
+        "fr": "Identifiants des salariés",
+        "de": "Mitarbeiter-IDs",
+        "es": "Identificadores de empleados"
+      },
+      "description": {
+        "en": "Ids the HR service gives the employees, separated by commas, each optionally followed by a name: 416, 512:Alice. Not used by the manual list.",
+        "fr": "Identifiants donnés aux salariés par le logiciel RH, séparés par des virgules, chacun éventuellement suivi d'un nom : 416, 512:Alice. Inutile pour la liste manuelle.",
+        "de": "IDs, die die HR-Software den Mitarbeitern gibt, durch Kommas getrennt, optional mit Namen: 416, 512:Alice. Für die manuelle Liste nicht nötig.",
+        "es": "Identificadores que el software de RR. HH. da a los empleados, separados por comas, opcionalmente con un nombre: 416, 512:Alice. No se usa con la lista manual."
+      },
+      "placeholder": {
+        "en": "e.g. 416, 512:Alice",
+        "fr": "ex. 416, 512:Alice",
+        "de": "z. B. 416, 512:Alice",
+        "es": "p. ej. 416, 512:Alice"
+      }
+    },
+    {
+      "key": "lucca_section",
+      "type": "section",
+      "label": {
+        "en": "Lucca",
+        "fr": "Lucca",
+        "de": "Lucca",
+        "es": "Lucca"
+      },
+      "description": {
+        "en": "Your Lucca address and an API key allowed to read the leaves. The employee id is the number shown in the address of their Lucca profile.",
+        "fr": "Votre adresse Lucca et une clé d'API autorisée à lire les absences. L'identifiant d'un salarié est le numéro affiché dans l'adresse de son profil Lucca.",
+        "de": "Ihre Lucca-Adresse und ein API-Schlüssel mit Leserecht für Abwesenheiten. Die Mitarbeiter-ID ist die Zahl in der Adresse seines Lucca-Profils.",
+        "es": "Su dirección Lucca y una clave de API con permiso para leer las ausencias. El identificador del empleado es el número que aparece en la dirección de su perfil Lucca."
+      }
+    },
+    {
+      "key": "lucca_instance",
+      "type": "string",
+      "label": {
+        "en": "Lucca address",
+        "fr": "Adresse Lucca",
+        "de": "Lucca-Adresse",
+        "es": "Dirección de Lucca"
+      },
+      "placeholder": {
+        "en": "e.g. mycompany.ilucca.net",
+        "fr": "ex. monentreprise.ilucca.net",
+        "de": "z. B. meinefirma.ilucca.net",
+        "es": "p. ej. miempresa.ilucca.net"
+      }
+    },
+    {
+      "key": "lucca_api_key",
+      "type": "secret",
+      "label": {
+        "en": "Lucca API key",
+        "fr": "Clé d'API Lucca",
+        "de": "Lucca-API-Schlüssel",
+        "es": "Clave de API de Lucca"
+      }
+    },
+    {
+      "key": "payfit_section",
+      "type": "section",
+      "label": {
+        "en": "PayFit",
+        "fr": "PayFit",
+        "de": "PayFit",
+        "es": "PayFit"
+      },
+      "description": {
+        "en": "Your PayFit company id and an API key allowed to read the absences. The employee id is the PayFit collaborator id.",
+        "fr": "L'identifiant de votre entreprise PayFit et une clé d'API autorisée à lire les absences. L'identifiant d'un salarié est son identifiant de collaborateur PayFit.",
+        "de": "Ihre PayFit-Firmen-ID und ein API-Schlüssel mit Leserecht für Abwesenheiten. Die Mitarbeiter-ID ist die PayFit-Collaborator-ID.",
+        "es": "El identificador de su empresa en PayFit y una clave de API con permiso para leer las ausencias. El identificador del empleado es su identificador de colaborador en PayFit."
+      }
+    },
+    {
+      "key": "payfit_company_id",
+      "type": "string",
+      "label": {
+        "en": "PayFit company id",
+        "fr": "Identifiant d'entreprise PayFit",
+        "de": "PayFit-Firmen-ID",
+        "es": "Identificador de empresa PayFit"
+      }
+    },
+    {
+      "key": "payfit_api_key",
+      "type": "secret",
+      "label": {
+        "en": "PayFit API key",
+        "fr": "Clé d'API PayFit",
+        "de": "PayFit-API-Schlüssel",
+        "es": "Clave de API de PayFit"
+      }
+    },
+    {
+      "key": "factorial_section",
+      "type": "section",
+      "label": {
+        "en": "Factorial",
+        "fr": "Factorial",
+        "de": "Factorial",
+        "es": "Factorial"
+      },
+      "description": {
+        "en": "An API key allowed to read the time off. The employee id is the number shown in the address of their Factorial profile.",
+        "fr": "Une clé d'API autorisée à lire les absences. L'identifiant d'un salarié est le numéro affiché dans l'adresse de son profil Factorial.",
+        "de": "Ein API-Schlüssel mit Leserecht für Abwesenheiten. Die Mitarbeiter-ID ist die Zahl in der Adresse seines Factorial-Profils.",
+        "es": "Una clave de API con permiso para leer las ausencias. El identificador del empleado es el número que aparece en la dirección de su perfil de Factorial."
+      }
+    },
+    {
+      "key": "factorial_api_key",
+      "type": "secret",
+      "label": {
+        "en": "Factorial API key",
+        "fr": "Clé d'API Factorial",
+        "de": "Factorial-API-Schlüssel",
+        "es": "Clave de API de Factorial"
+      }
+    },
+    {
+      "key": "manual_section",
+      "type": "section",
+      "label": {
+        "en": "Manual list",
+        "fr": "Liste manuelle",
+        "de": "Manuelle Liste",
+        "es": "Lista manual"
+      },
+      "description": {
+        "en": "Days off separated by commas: a day (2026-12-24), a range (2026-12-21..2027-01-02) or a half day (2027-03-03 am, 2027-03-04 pm). Read locally, no account needed.",
+        "fr": "Jours de congé séparés par des virgules : un jour (2026-12-24), une période (2026-12-21..2027-01-02) ou une demi-journée (2027-03-03 matin, 2027-03-04 après-midi). Lu en local, sans compte.",
+        "de": "Freie Tage durch Kommas getrennt: ein Tag (2026-12-24), ein Zeitraum (2026-12-21..2027-01-02) oder ein halber Tag (2027-03-03 am, 2027-03-04 pm). Lokal gelesen, kein Konto nötig.",
+        "es": "Días libres separados por comas: un día (2026-12-24), un periodo (2026-12-21..2027-01-02) o medio día (2027-03-03 am, 2027-03-04 pm). Se lee en local, sin cuenta."
+      }
+    },
+    {
+      "key": "manual_leaves",
+      "type": "string",
+      "label": {
+        "en": "Days off",
+        "fr": "Jours de congé",
+        "de": "Freie Tage",
+        "es": "Días libres"
+      },
+      "placeholder": {
+        "en": "e.g. 2026-12-21..2027-01-02, 2027-03-03 am",
+        "fr": "ex. 2026-12-21..2027-01-02, 2027-03-03 matin",
+        "de": "z. B. 2026-12-21..2027-01-02, 2027-03-03 am",
+        "es": "p. ej. 2026-12-21..2027-01-02, 2027-03-03 am"
+      }
+    },
+    {
+      "key": "schedule_section",
+      "type": "section",
+      "label": {
+        "en": "Working schedule",
+        "fr": "Rythme de travail",
+        "de": "Arbeitsrhythmus",
+        "es": "Horario laboral"
+      },
+      "description": {
+        "en": "Which days count as working days, and the reminder hour of the evening scene triggers (a leave starts tomorrow, work resumes tomorrow).",
+        "fr": "Les jours comptés comme travaillés, et l'heure du rappel des déclencheurs du soir (un congé commence demain, le travail reprend demain).",
+        "de": "Welche Tage als Arbeitstage zählen und die Uhrzeit der abendlichen Szenenauslöser (Urlaub beginnt morgen, Arbeit beginnt morgen wieder).",
+        "es": "Qué días cuentan como laborables y la hora del aviso de los disparadores de la tarde (unas vacaciones empiezan mañana, el trabajo se retoma mañana)."
+      }
+    },
+    {
+      "key": "work_days",
+      "type": "multi_select",
+      "label": {
+        "en": "Working days",
+        "fr": "Jours travaillés",
+        "de": "Arbeitstage",
+        "es": "Días laborables"
+      },
+      "default": ["mon", "tue", "wed", "thu", "fri"],
+      "options": [
+        {
+          "value": "mon",
+          "label": {
+            "en": "Monday",
+            "fr": "Lundi",
+            "de": "Montag",
+            "es": "Lunes"
+          }
+        },
+        {
+          "value": "tue",
+          "label": {
+            "en": "Tuesday",
+            "fr": "Mardi",
+            "de": "Dienstag",
+            "es": "Martes"
+          }
+        },
+        {
+          "value": "wed",
+          "label": {
+            "en": "Wednesday",
+            "fr": "Mercredi",
+            "de": "Mittwoch",
+            "es": "Miércoles"
+          }
+        },
+        {
+          "value": "thu",
+          "label": {
+            "en": "Thursday",
+            "fr": "Jeudi",
+            "de": "Donnerstag",
+            "es": "Jueves"
+          }
+        },
+        {
+          "value": "fri",
+          "label": {
+            "en": "Friday",
+            "fr": "Vendredi",
+            "de": "Freitag",
+            "es": "Viernes"
+          }
+        },
+        {
+          "value": "sat",
+          "label": {
+            "en": "Saturday",
+            "fr": "Samedi",
+            "de": "Samstag",
+            "es": "Sábado"
+          }
+        },
+        {
+          "value": "sun",
+          "label": {
+            "en": "Sunday",
+            "fr": "Dimanche",
+            "de": "Sonntag",
+            "es": "Domingo"
+          }
+        }
+      ]
+    },
+    {
+      "key": "public_holidays",
+      "type": "select",
+      "label": {
+        "en": "Public holidays",
+        "fr": "Jours fériés",
+        "de": "Feiertage",
+        "es": "Días festivos"
+      },
+      "description": {
+        "en": "National public holidays are days off too.",
+        "fr": "Les jours fériés nationaux sont aussi des jours chômés.",
+        "de": "Nationale Feiertage sind ebenfalls freie Tage.",
+        "es": "Los festivos nacionales también son días libres."
+      },
+      "default": "fr",
+      "options": [
+        {
+          "value": "fr",
+          "label": {
+            "en": "France",
+            "fr": "France",
+            "de": "Frankreich",
+            "es": "Francia"
+          }
+        },
+        {
+          "value": "fr_alsace_moselle",
+          "label": {
+            "en": "France (Alsace-Moselle)",
+            "fr": "France (Alsace-Moselle)",
+            "de": "Frankreich (Elsass-Mosel)",
+            "es": "Francia (Alsacia-Mosela)"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "Germany (national)",
+            "fr": "Allemagne (nationaux)",
+            "de": "Deutschland (bundesweit)",
+            "es": "Alemania (nacionales)"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spain (national)",
+            "fr": "Espagne (nationaux)",
+            "de": "Spanien (landesweit)",
+            "es": "España (nacionales)"
+          }
+        },
+        {
+          "value": "none",
+          "label": {
+            "en": "None",
+            "fr": "Aucun",
+            "de": "Keine",
+            "es": "Ninguno"
+          }
+        }
+      ]
+    },
+    {
+      "key": "include_pending",
+      "type": "boolean",
+      "label": {
+        "en": "Count leave awaiting approval",
+        "fr": "Compter les congés en attente de validation",
+        "de": "Noch nicht genehmigten Urlaub mitzählen",
+        "es": "Contar las vacaciones pendientes de aprobación"
+      },
+      "default": false
+    },
+    {
+      "key": "timezone",
+      "type": "string",
+      "label": {
+        "en": "Time zone",
+        "fr": "Fuseau horaire",
+        "de": "Zeitzone",
+        "es": "Zona horaria"
+      },
+      "description": {
+        "en": "Decides when today becomes tomorrow (IANA name).",
+        "fr": "Décide quand aujourd'hui devient demain (nom IANA).",
+        "de": "Bestimmt, wann heute zu morgen wird (IANA-Name).",
+        "es": "Decide cuándo hoy pasa a ser mañana (nombre IANA)."
+      },
+      "placeholder": {
+        "en": "e.g. Europe/Paris",
+        "fr": "ex. Europe/Paris",
+        "de": "z. B. Europe/Berlin",
+        "es": "p. ej. Europe/Madrid"
+      },
+      "default": "Europe/Paris"
+    },
+    {
+      "key": "notify_hour",
+      "type": "number",
+      "label": {
+        "en": "Evening reminder hour",
+        "fr": "Heure du rappel du soir",
+        "de": "Uhrzeit der Abenderinnerung",
+        "es": "Hora del aviso de la tarde"
+      },
+      "description": {
+        "en": "Hour (0-23) the leave_starting and back_to_work triggers fire, the day before.",
+        "fr": "Heure (0-23) à laquelle les déclencheurs « congé demain » et « reprise demain » sont émis, la veille.",
+        "de": "Stunde (0-23), zu der die Auslöser „Urlaub morgen“ und „Arbeit morgen“ am Vortag ausgelöst werden.",
+        "es": "Hora (0-23) a la que se emiten, la víspera, los disparadores «vacaciones mañana» y «vuelta mañana»."
+      },
+      "default": 18,
+      "min": 0,
+      "max": 23
     },
     {
       "key": "poll_frequency",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
-      "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+      "label": {
+        "en": "HR service read interval (s)",
+        "fr": "Intervalle de lecture du logiciel RH (s)",
+        "de": "Leseintervall der HR-Software (s)",
+        "es": "Intervalo de lectura del software de RR. HH. (s)"
       },
-      "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "description": {
+        "en": "How often the leaves are read again, in seconds (15 minutes minimum).",
+        "fr": "Fréquence de relecture des congés, en secondes (15 minutes minimum).",
+        "de": "Wie oft der Urlaub neu gelesen wird, in Sekunden (mindestens 15 Minuten).",
+        "es": "Frecuencia de relectura de las vacaciones, en segundos (mínimo 15 minutos)."
+      },
+      "default": 3600,
+      "min": 900,
+      "max": 86400
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
+      "timeout_seconds": 60
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "leave_added",
+      "label": {
+        "en": "Leave added",
+        "fr": "Congé ajouté",
+        "de": "Urlaub hinzugefügt",
+        "es": "Vacaciones añadidas"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "A new leave appeared in the HR service (requested or approved).",
+        "fr": "Un nouveau congé est apparu dans le logiciel RH (posé ou validé).",
+        "de": "Ein neuer Urlaub erscheint in der HR-Software (beantragt oder genehmigt).",
+        "es": "Unas nuevas vacaciones aparecen en el software de RR. HH. (solicitadas o aprobadas)."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
+          "label": {
+            "en": "Employee",
+            "fr": "Salarié",
+            "de": "Mitarbeiter",
+            "es": "Empleado"
+          }
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "start_date",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "First day",
+            "fr": "Premier jour",
+            "de": "Erster Tag",
+            "es": "Primer día"
+          }
+        },
+        {
+          "key": "end_date",
+          "type": "string",
+          "label": {
+            "en": "Last day",
+            "fr": "Dernier jour",
+            "de": "Letzter Tag",
+            "es": "Último día"
+          }
+        },
+        {
+          "key": "days",
+          "type": "number",
+          "label": {
+            "en": "Days taken",
+            "fr": "Jours posés",
+            "de": "Genommene Tage",
+            "es": "Días tomados"
+          }
+        },
+        {
+          "key": "leave_type",
+          "type": "string",
+          "label": {
+            "en": "Leave type",
+            "fr": "Type de congé",
+            "de": "Urlaubsart",
+            "es": "Tipo de ausencia"
+          }
+        },
+        {
+          "key": "status",
+          "type": "string",
+          "label": {
+            "en": "Status",
+            "fr": "Statut",
+            "de": "Status",
+            "es": "Estado"
+          }
+        }
+      ]
+    },
+    {
+      "key": "leave_starting",
+      "label": {
+        "en": "Leave starts tomorrow",
+        "fr": "Congé demain",
+        "de": "Urlaub beginnt morgen",
+        "es": "Vacaciones mañana"
+      },
+      "description": {
+        "en": "The evening before the first day of leave: turn the alarm off, lower the heating.",
+        "fr": "La veille du premier jour de congé : coupez le réveil, baissez le chauffage.",
+        "de": "Am Vorabend des ersten Urlaubstags: Wecker aus, Heizung herunter.",
+        "es": "La víspera del primer día de vacaciones: apague la alarma, baje la calefacción."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Employee",
+            "fr": "Salarié",
+            "de": "Mitarbeiter",
+            "es": "Empleado"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "start_date",
+          "type": "string",
+          "label": {
+            "en": "First day",
+            "fr": "Premier jour",
+            "de": "Erster Tag",
+            "es": "Primer día"
+          }
+        },
+        {
+          "key": "end_date",
+          "type": "string",
+          "label": {
+            "en": "Last day",
+            "fr": "Dernier jour",
+            "de": "Letzter Tag",
+            "es": "Último día"
+          }
+        },
+        {
+          "key": "days",
+          "type": "number",
+          "label": {
+            "en": "Days taken",
+            "fr": "Jours posés",
+            "de": "Genommene Tage",
+            "es": "Días tomados"
+          }
+        },
+        {
+          "key": "leave_type",
+          "type": "string",
+          "label": {
+            "en": "Leave type",
+            "fr": "Type de congé",
+            "de": "Urlaubsart",
+            "es": "Tipo de ausencia"
+          }
+        },
+        {
+          "key": "first_day_part",
+          "type": "string",
+          "label": {
+            "en": "First day part (full, morning, afternoon)",
+            "fr": "Partie du premier jour (full, morning, afternoon)",
+            "de": "Teil des ersten Tages (full, morning, afternoon)",
+            "es": "Parte del primer día (full, morning, afternoon)"
+          }
+        },
+        {
+          "key": "return_date",
+          "type": "string",
+          "label": {
+            "en": "Back to work on",
+            "fr": "Reprise le",
+            "de": "Arbeitsbeginn am",
+            "es": "Vuelta al trabajo el"
+          }
+        }
+      ]
+    },
+    {
+      "key": "back_to_work",
+      "label": {
+        "en": "Back to work tomorrow",
+        "fr": "Reprise demain",
+        "de": "Arbeit beginnt morgen",
+        "es": "Vuelta al trabajo mañana"
+      },
+      "description": {
+        "en": "The evening before the first working day after a leave: set the alarm, preheat.",
+        "fr": "La veille du premier jour travaillé après un congé : réactivez le réveil, préchauffez.",
+        "de": "Am Vorabend des ersten Arbeitstags nach dem Urlaub: Wecker stellen, vorheizen.",
+        "es": "La víspera del primer día laborable tras las vacaciones: active la alarma, precaliente."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Employee",
+            "fr": "Salarié",
+            "de": "Mitarbeiter",
+            "es": "Empleado"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "return_date",
+          "type": "string",
+          "label": {
+            "en": "Back to work on",
+            "fr": "Reprise le",
+            "de": "Arbeitsbeginn am",
+            "es": "Vuelta al trabajo el"
+          }
+        },
+        {
+          "key": "start_date",
+          "type": "string",
+          "label": {
+            "en": "First day of leave",
+            "fr": "Premier jour du congé",
+            "de": "Erster Urlaubstag",
+            "es": "Primer día de vacaciones"
+          }
+        },
+        {
+          "key": "end_date",
+          "type": "string",
+          "label": {
+            "en": "Last day of leave",
+            "fr": "Dernier jour du congé",
+            "de": "Letzter Urlaubstag",
+            "es": "Último día de vacaciones"
+          }
+        },
+        {
+          "key": "days",
+          "type": "number",
+          "label": {
+            "en": "Days taken",
+            "fr": "Jours posés",
+            "de": "Genommene Tage",
+            "es": "Días tomados"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "refresh_leaves",
+      "label": {
+        "en": "Refresh the leave",
+        "fr": "Actualiser les congés",
+        "de": "Urlaub aktualisieren",
+        "es": "Actualizar las vacaciones"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Read the HR service now and return today's and tomorrow's status.",
+        "fr": "Relit le logiciel RH maintenant et renvoie l'état d'aujourd'hui et de demain.",
+        "de": "Liest die HR-Software jetzt und liefert den Stand von heute und morgen.",
+        "es": "Lee ahora el software de RR. HH. y devuelve el estado de hoy y de mañana."
+      },
+      "timeout_seconds": 60,
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "label": {
+            "en": "Employee",
+            "fr": "Salarié",
+            "de": "Mitarbeiter",
+            "es": "Empleado"
+          }
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "on_leave_today",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "On leave today",
+            "fr": "En congé aujourd'hui",
+            "de": "Heute im Urlaub",
+            "es": "De vacaciones hoy"
+          }
+        },
+        {
+          "key": "on_leave_tomorrow",
+          "type": "boolean",
+          "label": {
+            "en": "On leave tomorrow",
+            "fr": "En congé demain",
+            "de": "Morgen im Urlaub",
+            "es": "De vacaciones mañana"
+          }
+        },
+        {
+          "key": "working_day_today",
+          "type": "boolean",
+          "label": {
+            "en": "Working day today",
+            "fr": "Jour travaillé aujourd'hui",
+            "de": "Heute Arbeitstag",
+            "es": "Hoy laborable"
+          }
+        },
+        {
+          "key": "working_day_tomorrow",
+          "type": "boolean",
+          "label": {
+            "en": "Working day tomorrow",
+            "fr": "Jour travaillé demain",
+            "de": "Morgen Arbeitstag",
+            "es": "Mañana laborable"
+          }
+        },
+        {
+          "key": "next_leave_start",
+          "type": "string",
+          "label": {
+            "en": "Next leave starts on",
+            "fr": "Début du prochain congé",
+            "de": "Beginn des nächsten Urlaubs",
+            "es": "Inicio de las próximas vacaciones"
+          }
+        },
+        {
+          "key": "days_until_next_leave",
+          "type": "number",
+          "label": {
+            "en": "Days until next leave",
+            "fr": "Jours avant le prochain congé",
+            "de": "Tage bis zum nächsten Urlaub",
+            "es": "Días hasta las próximas vacaciones"
+          }
+        }
+      ]
+    },
+    {
+      "key": "check_day",
+      "label": {
+        "en": "Check a day",
+        "fr": "Vérifier un jour",
+        "de": "Tag prüfen",
+        "es": "Comprobar un día"
+      },
+      "description": {
+        "en": "Is this day worked, on leave or a public holiday?",
+        "fr": "Ce jour est-il travaillé, en congé ou férié ?",
+        "de": "Ist dieser Tag ein Arbeits-, Urlaubs- oder Feiertag?",
+        "es": "¿Este día es laborable, de vacaciones o festivo?"
+      },
+      "timeout_seconds": 60,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Employee",
+            "fr": "Salarié",
+            "de": "Mitarbeiter",
+            "es": "Empleado"
+          },
+          "required": true
+        },
+        {
+          "key": "days_ahead",
+          "type": "number",
+          "label": {
+            "en": "Days from today (0 = today, 1 = tomorrow)",
+            "fr": "Jours à partir d'aujourd'hui (0 = aujourd'hui, 1 = demain)",
+            "de": "Tage ab heute (0 = heute, 1 = morgen)",
+            "es": "Días desde hoy (0 = hoy, 1 = mañana)"
+          },
+          "default": 1,
+          "min": 0,
+          "max": 365
+        }
+      ],
+      "outputs": [
+        {
+          "key": "date",
+          "type": "string",
+          "label": {
+            "en": "Date",
+            "fr": "Date",
+            "de": "Datum",
+            "es": "Fecha"
+          }
+        },
+        {
+          "key": "working_day",
+          "type": "boolean",
+          "label": {
+            "en": "Working day",
+            "fr": "Jour travaillé",
+            "de": "Arbeitstag",
+            "es": "Día laborable"
+          }
+        },
+        {
+          "key": "on_leave",
+          "type": "boolean",
+          "label": {
+            "en": "On leave",
+            "fr": "En congé",
+            "de": "Im Urlaub",
+            "es": "De vacaciones"
+          }
+        },
+        {
+          "key": "leave_part",
+          "type": "string",
+          "label": {
+            "en": "Leave part (full, morning, afternoon, none)",
+            "fr": "Partie en congé (full, morning, afternoon, none)",
+            "de": "Urlaubsteil (full, morning, afternoon, none)",
+            "es": "Parte de vacaciones (full, morning, afternoon, none)"
+          }
+        },
+        {
+          "key": "public_holiday",
+          "type": "string",
+          "label": {
+            "en": "Public holiday",
+            "fr": "Jour férié",
+            "de": "Feiertag",
+            "es": "Día festivo"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "leave_overview",
+      "label": {
+        "en": "Leave overview",
+        "fr": "Aperçu des congés",
+        "de": "Urlaubsübersicht",
+        "es": "Resumen de vacaciones"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Today, tomorrow, days until the next leave and upcoming leave.",
+        "fr": "Aujourd'hui, demain, jours avant le prochain congé et congés à venir.",
+        "de": "Heute, morgen, Tage bis zum nächsten Urlaub und kommender Urlaub.",
+        "es": "Hoy, mañana, días hasta las próximas vacaciones y vacaciones previstas."
+      },
+      "icon": "calendar",
+      "settings": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Employee",
+            "fr": "Salarié",
+            "de": "Mitarbeiter",
+            "es": "Empleado"
+          }
+        }
+      ],
+      "action_timeout_seconds": 60
     }
   ]
 }

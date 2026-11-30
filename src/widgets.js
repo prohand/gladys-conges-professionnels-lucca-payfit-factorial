@@ -1,167 +1,222 @@
 // -----------------------------------------------------------------------------
-// Dashboard widgets (SDK v0.14+, Gladys 5.1+).
+// Dashboard widget (manifest `widgets`), registered by index.js with
+// `gladys.onWidgetGet` / `gladys.onWidgetAction`.
 //
-// A widget puts the integration's own data on the Gladys dashboard without a
-// dedicated core widget. The manifest `widgets` field declares its identity
-// (key, label, icon, optional per-instance `settings`); at runtime the
-// integration returns a DECLARATIVE content — `text`, `value`, `gauge`,
-// `status`, `chart`, `card-list`, `image`, `button` — that the core renders
-// with its own theme, dark mode and translations. No HTML, no CSS.
+// `leave_overview` shows, for one employee: the days until the next leave
+// (live tile), today and tomorrow (working day, on leave, public holiday),
+// the upcoming leaves, and a button to read the HR service now.
 //
-// Each entry of WIDGETS is keyed by the widget `key` and exposes:
-//   - get(gladys, { settings, language, units, config }): the content,
-//     registered by index.js with `gladys.onWidgetGet(key, ...)`;
-//   - action(gladys, { actionKey, params, settings, config }) (optional): a
-//     tapped `button` carrying an `action`, registered with
-//     `gladys.onWidgetAction`.
-//
-// Check your contents in the tests with `validateWidgetContent` (exported by
-// the SDK, see test/widgets.test.js), or run with DEBUG=gladys-integration-sdk
-// to have the SDK log every violation of the vocabulary and the budget.
+// The content is declarative (the core renders it): no HTML, no CSS. Texts
+// are multi-language objects picked by the core; dates are formatted here in
+// the language of the user viewing the dashboard.
 // -----------------------------------------------------------------------------
 
-import {
-  createLogger,
-  DEVICE_FEATURE_CATEGORIES,
-  DEVICE_TRANSPORTS,
-  WIDGET_COLORS,
-} from '@gladysassistant/integration-sdk';
-import { identifyDevice } from './devices/index.js';
-import { weatherStation } from './devices/weatherStation.js';
-import { plug } from './devices/plug.js';
-import { light } from './devices/light.js';
+import { createLogger, WIDGET_COLORS } from '@gladysassistant/integration-sdk';
+import { formatDate } from './dates.js';
+import { FEATURES, employeeIds } from './devices/employee.js';
+import { errorMessage } from './service.js';
 
 const logger = createLogger({ name: 'widgets' });
 
-// Widget key, as declared in the manifest `widgets` field.
-export const DEMO_STATUS_WIDGET = 'demo_status';
+// Widget key, as declared in the manifest: never renamed.
+export const LEAVE_OVERVIEW_WIDGET = 'leave_overview';
+// Keys of the button actions of the content.
+export const WIDGET_ACTIONS = { REFRESH: 'refresh' };
 
-// Keys of the `button` actions the demo_status content declares.
-const DEMO_STATUS_ACTIONS = { IDENTIFY_LIGHT: 'identify_light' };
+const MAX_LISTED_LEAVES = 5;
 
-// How the plug transport reads in the status list.
-const TRANSPORT_STATUS = {
-  [DEVICE_TRANSPORTS.LOCAL]: { value: { en: 'Local', fr: 'Locale' }, color: WIDGET_COLORS.SUCCESS },
-  [DEVICE_TRANSPORTS.CLOUD]: { value: { en: 'Cloud', fr: 'Cloud' }, color: WIDGET_COLORS.INFO },
-  [DEVICE_TRANSPORTS.UNREACHABLE]: {
-    value: { en: 'Unreachable', fr: 'Injoignable' },
-    color: WIDGET_COLORS.DANGER,
+const LABELS = {
+  today: { en: 'Today', fr: "Aujourd'hui", de: 'Heute', es: 'Hoy' },
+  tomorrow: { en: 'Tomorrow', fr: 'Demain', de: 'Morgen', es: 'Mañana' },
+  untilNext: {
+    en: 'Days to leave',
+    fr: 'Jours avant congé',
+    de: 'Tage bis Urlaub',
+    es: 'Días hasta vacaciones',
+  },
+  refresh: { en: 'Refresh', fr: 'Actualiser', de: 'Aktualisieren', es: 'Actualizar' },
+  upcoming: {
+    en: 'Upcoming leave',
+    fr: 'Prochains congés',
+    de: 'Nächster Urlaub',
+    es: 'Próximas vacaciones',
+  },
+  noLeave: {
+    en: 'No leave planned in the coming year.',
+    fr: "Aucun congé prévu dans l'année à venir.",
+    de: 'Kein Urlaub im kommenden Jahr geplant.',
+    es: 'No hay vacaciones previstas en el próximo año.',
+  },
+  notRead: {
+    en: 'Leave not read yet: check the configuration.',
+    fr: 'Congés pas encore lus : vérifiez la configuration.',
+    de: 'Urlaub noch nicht gelesen: Konfiguration prüfen.',
+    es: 'Vacaciones aún no leídas: revise la configuración.',
+  },
+  noEmployee: {
+    en: 'No employee configured yet.',
+    fr: 'Aucun salarié configuré pour le moment.',
+    de: 'Noch kein Mitarbeiter konfiguriert.',
+    es: 'Aún no hay ningún empleado configurado.',
   },
 };
 
-// A live tile references a feature by its external_id: read it from the
-// discovery payload itself, so the widget and the device never disagree.
-function featureExternalId(gladys, config, blueprint, category) {
-  const device = blueprint.buildDevice(gladys, config);
-  return device.features.find((feature) => feature.category === category).external_id;
+const DAY_STATES = {
+  working: {
+    value: { en: 'Working day', fr: 'Jour travaillé', de: 'Arbeitstag', es: 'Día laborable' },
+    color: WIDGET_COLORS.NEUTRAL,
+  },
+  full: {
+    value: { en: 'On leave', fr: 'En congé', de: 'Urlaub', es: 'De vacaciones' },
+    color: WIDGET_COLORS.SUCCESS,
+  },
+  morning: {
+    value: {
+      en: 'Morning off',
+      fr: 'Congé le matin',
+      de: 'Vormittag frei',
+      es: 'Mañana libre',
+    },
+    color: WIDGET_COLORS.INFO,
+  },
+  afternoon: {
+    value: {
+      en: 'Afternoon off',
+      fr: "Congé l'après-midi",
+      de: 'Nachmittag frei',
+      es: 'Tarde libre',
+    },
+    color: WIDGET_COLORS.INFO,
+  },
+  holiday: {
+    value: { en: 'Public holiday', fr: 'Jour férié', de: 'Feiertag', es: 'Festivo' },
+    color: WIDGET_COLORS.PRIMARY,
+  },
+  rest: {
+    value: { en: 'Day off', fr: 'Repos', de: 'Frei', es: 'Día libre' },
+    color: WIDGET_COLORS.PRIMARY,
+  },
+};
+
+function dayState(day) {
+  if (day.holiday) {
+    return DAY_STATES.holiday;
+  }
+  if (day.onLeave) {
+    return DAY_STATES[day.leavePart];
+  }
+  return day.scheduled ? DAY_STATES.working : DAY_STATES.rest;
 }
 
-function plugConnectionStatus(gladys, config) {
-  const { transport, degraded } = plug.transport(gladys, config);
-  const { value, color } = TRANSPORT_STATUS[transport];
-  if (degraded) {
+function daysBadge(days) {
+  return {
+    en: `${days} d`,
+    fr: `${days} j`,
+    de: `${days} T`,
+    es: `${days} d`,
+  };
+}
+
+function leaveItem(period, language) {
+  const start = formatDate(period.start, language);
+  const title =
+    period.start === period.end ? start : `${start} → ${formatDate(period.end, language)}`;
+  return {
+    title,
+    ...(period.type ? { subtitle: period.type } : {}),
+    date: period.start,
+    badge: { text: daysBadge(period.days), color: WIDGET_COLORS.SUCCESS },
+  };
+}
+
+function pickEmployee(service, settings) {
+  const employees = service.employees();
+  return employees.find((employee) => employee.deviceId === settings?.device) ?? employees[0];
+}
+
+/** The content of the widget for one employee (exported for the tests). */
+export function buildOverview(service, { settings, language }) {
+  const employee = pickEmployee(service, settings);
+  if (!employee) {
+    return { ttl_seconds: 300, components: [{ type: 'text', text: LABELS.noEmployee }] };
+  }
+  const refreshButton = {
+    type: 'button',
+    label: LABELS.refresh,
+    icon: 'refresh-cw',
+    style: 'secondary',
+    action: { key: WIDGET_ACTIONS.REFRESH, params: { device: employee.deviceId } },
+  };
+  if (!service.hasData(employee)) {
     return {
-      value: { en: `${value.en} (degraded mode)`, fr: `${value.fr} (mode dégradé)` },
-      color: WIDGET_COLORS.WARNING,
+      ttl_seconds: 60,
+      components: [{ type: 'text', text: LABELS.notRead }, refreshButton],
     };
   }
-  return { value, color };
+  const summary = service.summaryOf(employee);
+  const ids = employeeIds(service.gladys, service.config, employee);
+  const components = [
+    {
+      type: 'value',
+      label: LABELS.untilNext,
+      icon: 'sun',
+      // Live tile: follows the published state, no refresh needed.
+      device_feature: ids.feature(FEATURES.DAYS_UNTIL_NEXT_LEAVE),
+    },
+    {
+      type: 'status',
+      items: [
+        { label: LABELS.today, icon: 'calendar', ...dayState(summary.today) },
+        { label: LABELS.tomorrow, icon: 'sunrise', ...dayState(summary.tomorrow) },
+      ],
+    },
+  ];
+  const upcoming = summary.periods.slice(0, MAX_LISTED_LEAVES);
+  if (upcoming.length > 0) {
+    components.push({ type: 'text', variant: 'caption', text: LABELS.upcoming });
+    components.push({
+      type: 'card-list',
+      display: 'list',
+      items: upcoming.map((period) => leaveItem(period, language)),
+    });
+  } else {
+    components.push({ type: 'text', variant: 'caption', text: LABELS.noLeave });
+  }
+  components.push(refreshButton);
+  // Today/tomorrow change at midnight and with the HR data: the service
+  // nudges the widget on every change, the TTL is only a safety net.
+  return { ttl_seconds: 900, components };
 }
 
 export const WIDGETS = {
-  [DEMO_STATUS_WIDGET]: {
-    // `settings` holds the per-instance values of the declared `settings`
-    // (none here); `language` and `units` are those of the user viewing the
-    // dashboard, for the values you format yourself. Multi-language objects
-    // (`{ en, fr }`) are picked by the core, like everywhere else.
-    async get(gladys, { config }) {
-      logger.debug(`onWidgetGet <- ${DEMO_STATUS_WIDGET}`);
-      return {
-        // Reload policy: the computed parts below only change with the
-        // config, and index.js nudges the widget on every (re)connection and
-        // config update (see refreshWidgets) — the TTL is just a safety net.
-        ttl_seconds: 300,
-        components: [
-          // Device-bound tiles: LIVE, they follow the published states over
-          // the core's real-time path. No TTL, no nudge involved.
-          {
-            type: 'value',
-            label: { en: 'Temperature', fr: 'Température' },
-            icon: 'thermometer',
-            device_feature: featureExternalId(
-              gladys,
-              config,
-              weatherStation,
-              DEVICE_FEATURE_CATEGORIES.TEMPERATURE_SENSOR,
-            ),
-          },
-          {
-            type: 'value',
-            label: { en: 'Office plug', fr: 'Prise du bureau' },
-            icon: 'zap',
-            device_feature: featureExternalId(
-              gladys,
-              config,
-              plug,
-              DEVICE_FEATURE_CATEGORIES.ENERGY_SENSOR,
-            ),
-          },
-          // Computed rows: what the integration knows that no device feature
-          // carries. Served from the core cache until the TTL or a nudge.
-          {
-            type: 'status',
-            items: [
-              {
-                label: { en: 'Plug connection', fr: 'Connexion de la prise' },
-                icon: 'wifi',
-                ...plugConnectionStatus(gladys, config),
-              },
-              {
-                label: { en: 'Observed location', fr: 'Position observée' },
-                icon: 'map-pin',
-                value: `${config.latitude.toFixed(2)}, ${config.longitude.toFixed(2)}`,
-                color: WIDGET_COLORS.NEUTRAL,
-              },
-            ],
-          },
-          // `params` are declared HERE and sent back as-is: the handler never
-          // receives user input (a dashboard can hang on a public wall).
-          {
-            type: 'button',
-            label: { en: 'Identify the light', fr: 'Identifier la lampe' },
-            icon: 'eye',
-            style: 'secondary',
-            action: {
-              key: DEMO_STATUS_ACTIONS.IDENTIFY_LIGHT,
-              params: { device: light.deviceExternalId(gladys) },
-            },
-          },
-        ],
-      };
+  [LEAVE_OVERVIEW_WIDGET]: {
+    async get(service, { settings, language }) {
+      logger.debug(`onWidgetGet <- ${LEAVE_OVERVIEW_WIDGET}`);
+      return buildOverview(service, { settings, language });
     },
 
-    // Resolve an optional toast (string or multi-language object, ≤ 200
-    // characters). After a successful action the core drops the cached
-    // content and every open dashboard refetches it: no nudge needed.
-    async action(gladys, { actionKey, params, config }) {
-      logger.info(`onWidgetAction <- ${DEMO_STATUS_WIDGET}.${actionKey}`);
-      if (actionKey === DEMO_STATUS_ACTIONS.IDENTIFY_LIGHT) {
-        return identifyDevice(gladys, params.device, config);
+    // `params` are the ones declared in the content (never user input).
+    async action(service, { actionKey, params }) {
+      logger.info(`onWidgetAction <- ${LEAVE_OVERVIEW_WIDGET}.${actionKey}`);
+      if (actionKey !== WIDGET_ACTIONS.REFRESH) {
+        throw new Error(`Unknown widget action: ${actionKey}`);
       }
-      // Throwing acks the action as failed: the message reaches the user.
-      throw new Error(`Unknown widget action: ${actionKey}`);
+      const results = await service.refreshAll({ deviceId: params?.device });
+      const failure = results.find((result) => result.error);
+      if (failure) {
+        return errorMessage(failure.error);
+      }
+      return {
+        en: 'Leave refreshed.',
+        fr: 'Congés actualisés.',
+        de: 'Urlaub aktualisiert.',
+        es: 'Vacaciones actualizadas.',
+      };
     },
   },
 };
 
-/**
- * Freshness nudge: ask the core to re-pull every widget NOW instead of
- * waiting for the content TTL. Call it when you KNOW a computed content
- * changed (here: the config, which drives the plug transport and the observed
- * location) — and after every (re)connection, since the nudges are
- * fire-and-forget: rate-limited core-side to 1 per 10 s per widget, dropped
- * silently while disconnected.
- */
+/** Ask the core to re-pull every widget now (rate-limited core-side). */
 export function refreshWidgets(gladys) {
   for (const key of Object.keys(WIDGETS)) {
     gladys.requestWidgetRefresh(key);

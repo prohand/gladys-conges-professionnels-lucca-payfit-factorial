@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-30
+
 ### Added
 
 - First version of the Congés professionnels integration, created from the Gladys JavaScript template.
@@ -29,4 +31,5 @@ the notes of the version's GitHub Release.
 
 - The template's demonstration devices, Open-Meteo weather driver and their manifest entries, tests and documentation.
 
-[Unreleased]: https://github.com/prohand/gladys-conges-professionnels-lucca-payfit-factorial/commits/main
+[Unreleased]: https://github.com/prohand/gladys-conges-professionnels-lucca-payfit-factorial/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/prohand/gladys-conges-professionnels-lucca-payfit-factorial/releases/tag/v1.1.0

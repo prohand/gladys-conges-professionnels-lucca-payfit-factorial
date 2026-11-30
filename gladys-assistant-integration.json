@@ -8,8 +8,8 @@
     "de": "Urlaub aus Lucca, PayFit oder Factorial in Gladys: Heizung und Wecker passen sich an",
     "es": "Vacaciones de Lucca, PayFit o Factorial en Gladys: calefacción y alarma se adaptan"
   },
-  "version": "1.0.0",
-  "docker_image": "ghcr.io/prohand/gladys-conges-professionnels-lucca-payfit-factorial:1.0.0",
+  "version": "1.1.0",
+  "docker_image": "ghcr.io/prohand/gladys-conges-professionnels-lucca-payfit-factorial:1.1.0",
   "gladys_version": ">=5.1.0",
   "cover_image": "https://raw.githubusercontent.com/prohand/gladys-conges-professionnels-lucca-payfit-factorial/main/cover.png",
   "categories": ["services", "climate"],

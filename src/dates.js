@@ -7,6 +7,8 @@
 // so a daylight saving change never shifts a day.
 // -----------------------------------------------------------------------------
 
+import { dateFormatter } from './dateFormatter.js';
+
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -76,7 +78,7 @@ export function isValidTimeZone(timeZone) {
  */
 export function localClock(instant, timeZone) {
   const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-CA', {
+    dateFormatter('en-CA', {
       timeZone,
       year: 'numeric',
       month: '2-digit',
@@ -93,7 +95,7 @@ export function localClock(instant, timeZone) {
 /** A date written for a reader of `language` ('24 déc. 2026', 'Dec 24, 2026'...). */
 export function formatDate(iso, language = 'en') {
   try {
-    return new Intl.DateTimeFormat(language, {
+    return dateFormatter(language, {
       day: 'numeric',
       month: 'short',
       year: 'numeric',
